@@ -1,0 +1,141 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native"]
+  engineType    = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model anios {
+  id_anio                Int                 @id @default(autoincrement())
+  nivel                  Int                 @unique
+  nombre                 String              @unique @db.VarChar(50)
+  docente_coordinador_id Int?
+  estado                 String              @default("Activo") @db.VarChar(20)
+  docentes               docentes?           @relation(fields: [docente_coordinador_id], references: [id], onUpdate: NoAction)
+  planes_de_estudio      planes_de_estudio[]
+  secciones              secciones[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model asistencias_detalles {
+  id                   Int                 @id @default(autoincrement())
+  asistencia_diaria_id Int
+  materia_id           String              @db.VarChar(15)
+  status               String              @db.Char(1)
+  observacion          String?
+  asistencias_diarias  asistencias_diarias @relation(fields: [asistencia_diaria_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  materias             materias            @relation(fields: [materia_id], references: [id_materia], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model asistencias_diarias {
+  id                   Int                    @id @default(autoincrement())
+  persona_cedula       String                 @db.VarChar(15)
+  fecha                DateTime               @db.Date
+  status               String                 @db.Char(1)
+  observacion          String?
+  asistencias_detalles asistencias_detalles[]
+
+  @@unique([persona_cedula, fecha])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model docentes {
+  id                      Int                       @id @default(autoincrement())
+  nombre                  String                    @db.VarChar(100)
+  apellidos               String                    @db.VarChar(100)
+  cedula                  String                    @unique @db.VarChar(15)
+  fecha_nacimiento        DateTime                  @db.Date
+  genero                  String?                   @db.VarChar(20)
+  email                   String                    @unique @db.VarChar(255)
+  telefono                String?                   @db.VarChar(20)
+  direccion               String?
+  titulo_universitario    String?                   @db.VarChar(255)
+  especialidad            String?                   @db.VarChar(255)
+  fecha_ingreso           DateTime                  @db.Date
+  cargo                   String?                   @db.VarChar(100)
+  estado                  String                    @default("Activo") @db.VarChar(20)
+  anios                   anios[]
+  seccion_docente_materia seccion_docente_materia[]
+  secciones               secciones[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model estudiantes {
+  cedula                 String     @id @db.VarChar(15)
+  nombre                 String     @db.VarChar(100)
+  apellidos              String     @db.VarChar(100)
+  fecha_nacimiento       DateTime   @db.Date
+  genero                 String?    @db.VarChar(20)
+  email                  String?    @unique @db.VarChar(255)
+  direccion              String?
+  estado                 String     @default("Activo") @db.VarChar(20)
+  nombre_representante   String?    @db.VarChar(200)
+  cedula_representante   String?    @db.VarChar(15)
+  seccion_actual_id      Int?
+  telefono               String?    @db.VarChar(20)
+  telefono_representante String?    @db.VarChar(20)
+  secciones              secciones? @relation(fields: [seccion_actual_id], references: [id_seccion], onUpdate: NoAction)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model materias {
+  id_materia              String                    @id @db.VarChar(15)
+  nombre                  String                    @db.VarChar(100)
+  nombre_corto            String?                   @db.VarChar(20)
+  area_conocimiento       String?                   @db.VarChar(50)
+  descripcion             String?
+  estado                  String                    @default("Activa") @db.VarChar(20)
+  asistencias_detalles    asistencias_detalles[]
+  planes_de_estudio       planes_de_estudio[]
+  seccion_docente_materia seccion_docente_materia[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model planes_de_estudio {
+  id              Int      @id @default(autoincrement())
+  anio_id         Int
+  materia_id      String   @db.VarChar(15)
+  horas_semanales Int?
+  anios           anios    @relation(fields: [anio_id], references: [id_anio], onDelete: Cascade, onUpdate: NoAction)
+  materias        materias @relation(fields: [materia_id], references: [id_materia], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([anio_id, materia_id])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model seccion_docente_materia {
+  id         Int       @id @default(autoincrement())
+  seccion_id Int
+  docente_id Int
+  materia_id String    @db.VarChar(15)
+  docentes   docentes  @relation(fields: [docente_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  materias   materias  @relation(fields: [materia_id], references: [id_materia], onDelete: Cascade, onUpdate: NoAction)
+  secciones  secciones @relation(fields: [seccion_id], references: [id_seccion], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([seccion_id, materia_id])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model secciones {
+  id_seccion              Int                       @id @default(autoincrement())
+  periodo_escolar         String                    @db.VarChar(10)
+  anio_id                 Int
+  letra_seccion           String                    @db.Char(1)
+  docente_guia_id         Int?
+  aula_asignada           String?                   @db.VarChar(50)
+  estado                  String                    @default("Activa") @db.VarChar(20)
+  estudiantes             estudiantes[]
+  seccion_docente_materia seccion_docente_materia[]
+  anios                   anios                     @relation(fields: [anio_id], references: [id_anio], onDelete: NoAction, onUpdate: NoAction)
+  docentes                docentes?                 @relation(fields: [docente_guia_id], references: [id], onUpdate: NoAction)
+
+  @@unique([periodo_escolar, anio_id, letra_seccion])
+}
