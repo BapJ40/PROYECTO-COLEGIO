@@ -27,12 +27,43 @@ export default function FormularioDocente({ datosAeditar = null, onClose }) {
   const [isPending, startTransition] = React.useTransition();
   const [mensaje, setMensaje] = React.useState({ text: '', type: 'error' });
   const formRef = React.useRef(null);
+  const [errors, setErrors] = React.useState({});
 
   // `useEffect` para limpiar el formulario cuando cambia el modo.
   React.useEffect(() => {
     formRef.current?.reset();
     setMensaje({ text: '', type: 'error' });
+    setErrors({});
   }, [datosAeditar]);
+
+  const validateForm = (formData) => {
+    const newErrors = {};
+    const cedula = formData.get('cedula');
+    const telefono = formData.get('telefono');
+    const nombre = formData.get('nombre');
+    const apellidos = formData.get('apellidos');
+    const email = formData.get('email');
+
+    if (cedula && (!/^\d+$/.test(cedula) || cedula.length > 8)) {
+      newErrors.cedula = 'La cédula solo debe contener números (máx. 8).';
+    }
+    if (telefono && (!/^\d+$/.test(telefono) || telefono.length > 11)) {
+      newErrors.telefono = 'El teléfono solo debe contener números (máx. 11).';
+    }
+    if (nombre && !/^[\p{L}\s]+$/u.test(nombre)) {
+      newErrors.nombre = 'El nombre solo debe contener letras y espacios.';
+    }
+    if (apellidos && !/^[\p{L}\s]+$/u.test(apellidos)) {
+      newErrors.apellidos = 'Los apellidos solo deben contener letras y espacios.';
+    }
+    // Validación simple de email
+    if (email && !/\S+@\S+\.\S+/.test(email)) {
+        newErrors.email = 'El formato del correo electrónico es inválido.';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const esEdicion = !!datosAeditar;
 
@@ -45,6 +76,11 @@ export default function FormularioDocente({ datosAeditar = null, onClose }) {
     event.preventDefault(); // Previene la recarga de la página por defecto del navegador.
     const formData = new FormData(event.currentTarget); // Crea un objeto FormData a partir del formulario.
     const data = Object.fromEntries(formData.entries()); // Convierte FormData a un objeto plano (ej: { cedula: '123', nombre: 'Juan' }).
+
+    if (!validateForm(formData)) {
+      setMensaje({ text: 'Por favor, corrige los errores en el formulario.', type: 'error' });
+      return;
+    }
 
     setMensaje({ text: '', type: 'error' });
     startTransition(async () => {
@@ -84,9 +120,12 @@ export default function FormularioDocente({ datosAeditar = null, onClose }) {
     <Box component="form" onSubmit={handleSubmit} ref={formRef} noValidate>
       <Typography variant="h6" gutterBottom>Datos Personales</Typography>
       <FormRow>
-        <TextField name="cedula" label="Cédula *" fullWidth defaultValue={datosAeditar?.cedula || ''} disabled={esEdicion} />
-        <TextField name="nombre" label="Nombres *" fullWidth defaultValue={datosAeditar?.nombre || ''} />
-        <TextField name="apellidos" label="Apellidos *" fullWidth defaultValue={datosAeditar?.apellidos || ''} />
+        <TextField name="cedula" label="Cédula *" fullWidth defaultValue={datosAeditar?.cedula || ''} disabled={esEdicion} 
+          error={!!errors.cedula} helperText={errors.cedula} inputProps={{ maxLength: 8, pattern: "\\d*" }}/>
+        <TextField name="nombre" label="Nombres *" fullWidth defaultValue={datosAeditar?.nombre || ''} 
+          error={!!errors.nombre} helperText={errors.nombre}/>
+        <TextField name="apellidos" label="Apellidos *" fullWidth defaultValue={datosAeditar?.apellidos || ''} 
+          error={!!errors.apellidos} helperText={errors.apellidos}/>
       </FormRow>
       
       <FormRow>
@@ -96,11 +135,13 @@ export default function FormularioDocente({ datosAeditar = null, onClose }) {
           <MenuItem value="Masculino">Masculino</MenuItem>
           <MenuItem value="Femenino">Femenino</MenuItem>
         </TextField>
-        <TextField name="telefono" label="Teléfono" fullWidth defaultValue={datosAeditar?.telefono || ''} />
+        <TextField name="telefono" label="Teléfono" fullWidth defaultValue={datosAeditar?.telefono || ''} 
+          error={!!errors.telefono} helperText={errors.telefono} inputProps={{ maxLength: 11, pattern: "\\d*" }}/>
       </FormRow>
 
       <FormRow>
-        <TextField name="email" label="Correo Electrónico" type="email" required sx={{ flex: 1 }} defaultValue={datosAeditar?.email || ''} />
+        <TextField name="email" label="Correo Electrónico" type="email" required sx={{ flex: 1 }} defaultValue={datosAeditar?.email || ''} 
+          error={!!errors.email} helperText={errors.email}/>
         <TextField name="direccion" label="Dirección" multiline rows={1} sx={{ flex: 1.5 }} defaultValue={datosAeditar?.direccion || ''} />
       </FormRow>
 

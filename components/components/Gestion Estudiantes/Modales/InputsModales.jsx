@@ -29,12 +29,53 @@ export default function InputsModales( { datosAeditar = null, vistaProfesor = fa
   // --- GESTIÓN DE ESTADO Y REFERENCIAS ---
   const [isPending, startTransition] = React.useTransition();
   const [mensaje, setMensaje] = React.useState({ text: '', type: 'error' });
-  const formRef = React.useRef(null);
+  const formRef = React.useRef(null); 
+  const [errors, setErrors] = React.useState({});
 
   React.useEffect(() => {
     formRef.current?.reset();
     setMensaje({ text: '', type: 'error' });
+    setErrors({});
   }, [datosAeditar]);
+
+  // --- NUEVA FUNCIÓN DE VALIDACIÓN EN EL CLIENTE ---
+  const validateForm = (formData) => {
+    const newErrors = {};
+    const cedula = formData.get('cedula');
+    const telefono = formData.get('telefono');
+    const telefono_representante = formData.get('telefono_representante');
+    const nombre = formData.get('nombre');
+    const apellidos = formData.get('apellidos');
+    const nombre_representante = formData.get('nombre_representante');
+
+    // Validación de Cédula
+    if (cedula && (!/^\d+$/.test(cedula) || cedula.length > 8)) {
+      newErrors.cedula = 'La cédula solo debe contener números (máx. 8).';
+    }
+
+    // Validación de Teléfonos
+    if (telefono && (!/^\d+$/.test(telefono) || telefono.length > 11)) {
+      newErrors.telefono = 'El teléfono solo debe contener números (máx. 11).';
+    }
+    if (telefono_representante && (!/^\d+$/.test(telefono_representante) || telefono_representante.length > 11)) {
+      newErrors.telefono_representante = 'El teléfono solo debe contener números (máx. 11).';
+    }
+
+    // Validación de Nombres y Apellidos
+    if (nombre && !/^[\p{L}\s]+$/u.test(nombre)) {
+      newErrors.nombre = 'El nombre solo debe contener letras y espacios.';
+    }
+    if (apellidos && !/^[\p{L}\s]+$/u.test(apellidos)) {
+      newErrors.apellidos = 'Los apellidos solo deben contener letras y espacios.';
+    }
+    if (nombre_representante && !/^[\p{L}\s]+$/u.test(nombre_representante)) {
+      newErrors.nombre_representante = 'El nombre solo debe contener letras y espacios.';
+    }
+
+    setErrors(newErrors);
+    // El formulario es válido si no hay errores
+    return Object.keys(newErrors).length === 0;
+  };
 
   const esEdicion = !!datosAeditar;
 
@@ -47,7 +88,12 @@ export default function InputsModales( { datosAeditar = null, vistaProfesor = fa
     const formData = new FormData(event.currentTarget);
     const data = Object.fromEntries(formData.entries());
 
-    setMensaje({ text: '', type: 'error' });
+    // ¡VALIDAMOS ANTES DE ENVIAR!
+    if (!validateForm(formData)) {
+      setMensaje({ text: 'Por favor, corrige los errores en el formulario.', type: 'error' });
+      return;
+    }
+
     startTransition(async () => {
       if (esEdicion) {
         // --- Lógica de Edición ---
@@ -86,9 +132,12 @@ export default function InputsModales( { datosAeditar = null, vistaProfesor = fa
     <Box component="form" onSubmit={handleSubmit} ref={formRef} noValidate>
       <Typography variant="h6" gutterBottom>Datos Personales</Typography>
        <FormRow>
-        <TextField name="cedula" label="Cédula *" fullWidth defaultValue={datosAeditar?.cedula || ''} disabled={esEdicion} />
-        <TextField name="nombre" label="Nombres *" fullWidth defaultValue={datosAeditar?.nombre || ''} />
-        <TextField name="apellidos" label="Apellidos *" fullWidth defaultValue={datosAeditar?.apellidos || ''} />
+        <TextField name="cedula" label="Cédula *" fullWidth defaultValue={datosAeditar?.cedula || ''} disabled={esEdicion} 
+        error={!!errors.cedula} helperText={errors.cedula} inputProps={{ maxLength: 8, pattern: "\\d*" }} />
+        <TextField name="nombre" label="Nombres *" fullWidth defaultValue={datosAeditar?.nombre || ''} 
+        error={!!errors.nombre} helperText={errors.nombre} />
+        <TextField name="apellidos" label="Apellidos *" fullWidth defaultValue={datosAeditar?.apellidos || ''} 
+        error={!!errors.apellidos} helperText={errors.apellidos} />
       </FormRow>
 
       <FormRow>
@@ -97,7 +146,7 @@ export default function InputsModales( { datosAeditar = null, vistaProfesor = fa
           <MenuItem value=""><em>Ninguno</em></MenuItem>
           {generoOptions.map((option) => (<MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>))}
         </TextField>
-        <TextField name="telefono" label="Teléfono" fullWidth defaultValue={datosAeditar?.telefono || ''} />
+        <TextField name="telefono" label="Teléfono" fullWidth defaultValue={datosAeditar?.telefono || ''} error={!!errors.telefono} helperText={errors.telefono} inputProps={{ maxLength: 11, pattern: "\\d*" }} />
       </FormRow>
 
       <FormRow>
@@ -118,9 +167,10 @@ export default function InputsModales( { datosAeditar = null, vistaProfesor = fa
         <>
           <Typography variant="h6" gutterBottom sx={{ mt: 4 }}>Datos del Representante</Typography>
           <FormRow>
-            <TextField name="nombre_representante" label="Nombre del Representante" fullWidth defaultValue={datosAeditar?.nombre_representante || ''} />
+            <TextField name="nombre_representante" label="Nombre del Representante" fullWidth defaultValue={datosAeditar?.nombre_representante || ''} 
+            error={!!errors.nombre_representante} helperText={errors.nombre_representante} />
             <TextField name="cedula_representante" label="Cédula del Representante" fullWidth defaultValue={datosAeditar?.cedula_representante || ''} />
-            <TextField name="telefono_representante" label="Teléfono del Representante" fullWidth defaultValue={datosAeditar?.telefono_representante || ''} />
+            <TextField name="telefono_representante" label="Teléfono del Representante" fullWidth defaultValue={datosAeditar?.telefono_representante || ''} error={!!errors.telefono_representante} helperText={errors.telefono_representante} inputProps={{ maxLength: 11, pattern: "\\d*" }} />
           </FormRow>
         </>
       )}

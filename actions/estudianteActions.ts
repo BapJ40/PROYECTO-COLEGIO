@@ -35,10 +35,24 @@ export async function agregarEstudiante(data: EstudianteData) {
   try {
     // 3. VALIDACIÓN DE DATOS
     // Se asegura de que los campos más importantes no estén vacíos.
-    if (!data.cedula || !data.nombre || !data.apellidos || !data.fecha_nacimiento) {
-      return { success: false, message: 'Los campos obligatorios no pueden estar vacíos.' };
-    }
-
+      // if (!data.cedula || !data.nombre || !data.apellidos || !data.fecha_nacimiento) {
+      //   return { success: false, message: 'Los campos obligatorios no pueden estar vacíos.' };
+      // }
+      // if (data.cedula && (!/^\d+$/.test(data.cedula) || data.cedula.length > 8)) {
+      //   return { success: false, message: 'La cédula es inválida.' };
+      // }
+      // if (data.telefono && (!/^\d+$/.test(data.telefono) || data.telefono.length > 11)) {
+      //   return { success: false, message: 'El teléfono del estudiante es inválido.' };
+      // }
+      // if (data.telefono_representante && (!/^\d+$/.test(data.telefono_representante) || data.telefono_representante.length > 11)) {
+      //   return { success: false, message: 'El teléfono del representante es inválido.' };
+      // }
+      // if (data.nombre && !/^[a-zA-Z\s]+$/.test(data.nombre)) {
+      //   return { success: false, message: 'El nombre contiene caracteres no permitidos.' };
+      // }
+      // if (data.apellidos && !/^[a-zA-Z\s]+$/.test(data.apellidos)) {
+      //   return { success: false, message: 'Los apellidos contienen caracteres no permitidos.' };
+      // }
     // 4. CREACIÓN DEL REGISTRO EN LA BASE DE DATOS
     await prisma.estudiantes.create({
       data: {
@@ -102,6 +116,25 @@ export async function asignarSeccionEstudiante(estudianteId: string, seccionId: 
  */
 export async function actualizarEstudiante(cedula: string, data: EstudianteData) {
   try {
+    // if (!data.cedula || !data.nombre || !data.apellidos || !data.fecha_nacimiento) {
+    //     return { success: false, message: 'Los campos obligatorios no pueden estar vacíos.' };
+    //   }
+    //   if (data.cedula && (!/^\d+$/.test(data.cedula) || data.cedula.length > 8)) {
+    //     return { success: false, message: 'La cédula es inválida.' };
+    //   }
+    //   if (data.telefono && (!/^\d+$/.test(data.telefono) || data.telefono.length > 11)) {
+    //     return { success: false, message: 'El teléfono del estudiante es inválido.' };
+    //   }
+    //   if (data.telefono_representante && (!/^\d+$/.test(data.telefono_representante) || data.telefono_representante.length > 11)) {
+    //     return { success: false, message: 'El teléfono del representante es inválido.' };
+    //   }
+    //   if (data.nombre && !/^[a-zA-Z\s]+$/.test(data.nombre)) {
+    //     return { success: false, message: 'El nombre contiene caracteres no permitidos.' };
+    //   }
+    //   if (data.apellidos && !/^[a-zA-Z\s]+$/.test(data.apellidos)) {
+    //     return { success: false, message: 'Los apellidos contienen caracteres no permitidos.' };
+    //   }
+    // Usa el método 'update' de Prisma, identificando el registro por su clave única 'cedula'.
     await prisma.estudiantes.update({
       where: { cedula }, // Usa la cédula para encontrar el registro a actualizar.
       data: {

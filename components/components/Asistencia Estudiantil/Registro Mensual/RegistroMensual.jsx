@@ -112,7 +112,15 @@ export default function RegistroMensual( { vistaProfesor = false, fuenteDeDatos,
 
   const handleAnioChange = (nuevoAnioId) => {
     setAnioSeleccionado(nuevoAnioId);
+    // La misma lógica que en GestionEstudiantes
+    const seccionesDeEseAnio = seccionesDisponibles.filter(
+    seccion => seccion.anio_id === nuevoAnioId
+    );
+    if (seccionesDeEseAnio.length > 0) {
+    setSeccionSeleccionada(seccionesDeEseAnio[0].id_seccion);
+    } else {
     setSeccionSeleccionada('');
+    }
   };
 
   const handleCeldaClick = (event, rowIndex, field) => {

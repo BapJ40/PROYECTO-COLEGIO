@@ -16,7 +16,7 @@ export default async function GestionAcademicaPage() {
   // Esto es una optimización de rendimiento clave: en lugar de hacer una consulta tras otra (en serie),
   // todas se inician simultáneamente, y el código solo continúa cuando todas han terminado.
   // El resultado es un array con los resultados de cada promesa, en el mismo orden en que se definieron.
-  const [anios, secciones, materias, asignaciones, docentes] = await Promise.all([
+  const [anios, secciones, materias, asignaciones, docentes, planesDeEstudio] = await Promise.all([
     
     // 1. OBTENEMOS LOS AÑOS ACADÉMICOS.
     // Se ordenan por el campo 'nivel' de forma ascendente para que aparezcan en orden (1ro, 2do, etc.).
@@ -53,6 +53,7 @@ export default async function GestionAcademicaPage() {
     // Se necesitan para poblar los selectores/dropdowns en los formularios de asignación de carga.
     // Se ordenan por apellido.
     prisma.docentes.findMany({ orderBy: { apellidos: 'asc' } }),
+    prisma.planes_de_estudio.findMany(),
   ]);
 
   // Una vez que `Promise.all` resuelve, los datos obtenidos se pasan como props
@@ -67,6 +68,7 @@ export default async function GestionAcademicaPage() {
       initialMaterias={materias}
       initialAsignaciones={asignaciones}
       initialDocentes={docentes}
+      initialPlanesDeEstudio={planesDeEstudio}
     />
   );
 }

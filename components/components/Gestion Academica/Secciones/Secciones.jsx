@@ -4,7 +4,7 @@
 // Importa useState junto con React.
 import React, { useState } from 'react';
 // Importa componentes de Material-UI para la maquetación y la UI.
-import { Box, Button, Typography, IconButton } from '@mui/material';
+import { Box, Button, Typography, IconButton, TextField, MenuItem } from '@mui/material';
 // Importa íconos de MUI.
 import GroupAddIcon from '@mui/icons-material/GroupAdd';
 import EditIcon from '@mui/icons-material/Edit';
@@ -24,8 +24,17 @@ import FormularioSeccion from './FormularioSeccion';
  */
 export default function Secciones({ initialData, aniosDisponibles, docentesDisponibles }) {
   // --- GESTIÓN DE ESTADO DEL MODAL ---
-  const [modalOpen, setModalOpen] = useState(false);
-  const [seccionAEditar, setSeccionAEditar] = useState(null);
+  const [modalOpen, setModalOpen] = React.useState(false);
+  const [seccionAEditar, setSeccionAEditar]  = React.useState(null);
+
+  // --- MANEJADORES DE FILTROS ---
+  const [filtroAnio, setFiltroAnio] = React.useState('');
+  const anioOptions = React.useMemo(() => aniosDisponibles.map(a => ({ value: a.id_anio, label: a.nombre })), [aniosDisponibles]);
+
+  const seccionesFiltradas = React.useMemo(() => {
+    if (!filtroAnio) return initialData; // Si no hay filtro, muestra todo
+    return initialData.filter(seccion => seccion.anio_id === filtroAnio);
+  }, [initialData, filtroAnio]);
 
   /**
    * Abre el modal en modo "Agregar".
@@ -86,9 +95,23 @@ export default function Secciones({ initialData, aniosDisponibles, docentesDispo
         </Button>
       </Box>
 
+      {/* --- ¡NUEVO FILTRO! --- */}
+      <TextField
+        select
+        label="Filtrar por Año"
+        value={filtroAnio}
+        onChange={(e) => setFiltroAnio(e.target.value)}
+        sx={{ minWidth: 200, mb: 2 }}
+      >
+        <MenuItem value=""><em>Todos los Años</em></MenuItem>
+        {anioOptions.map(option => (
+          <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+        ))}
+      </TextField>
+
       {/* La tabla que muestra los datos. */}
       <GenericTable
-        data={initialData}
+        data={seccionesFiltradas}
         columns={columns}
         containerProps={{ sx: { boxShadow: 'none' } }}
       />

@@ -3,7 +3,7 @@
 
 import React from 'react';
 // Importa componentes de Material-UI para la maquetación y la UI.
-import { Box, Button, Typography, IconButton } from '@mui/material';
+import { Box, Button, Typography, IconButton, TextField, MenuItem } from '@mui/material';
 // Importa íconos de MUI.
 import GroupAddIcon from '@mui/icons-material/GroupAdd';
 import EditIcon from '@mui/icons-material/Edit';
@@ -18,8 +18,10 @@ import FormularioMateria from './FormularioMateria';
  * Muestra una lista de materias y permite agregarlas o editarlas a través de un modal.
  * @param {object} props - Las props del componente.
  * @param {Array} props.initialData - La lista inicial de materias a mostrar en la tabla.
+ * @param {Array} props.aniosDisponibles - Lista de años para pasar al formulario.
+ * @param {Array} props.planesDeEstudio - Lista de planes de estudio para el filtrado.
  */
-export default function Materias({ initialData }) {
+export default function Materias({ initialData, aniosDisponibles, planesDeEstudio }) {
   // --- GESTIÓN DE ESTADO DEL MODAL ---
   
   // Estado para controlar la visibilidad del modal (abierto/cerrado).
@@ -29,6 +31,26 @@ export default function Materias({ initialData }) {
   // Si es `null`, el formulario estará en modo "Agregar".
   // Si contiene un objeto, el formulario estará en modo "Editar".
   const [materiaAEditar, setMateriaAEditar] = React.useState(null);
+
+  // --- ¡NUEVO ESTADO PARA EL FILTRO! ---
+  const [filtroAnio, setFiltroAnio] = React.useState('');
+
+  const anioOptions = React.useMemo(() => aniosDisponibles.map(a => ({ value: a.id_anio, label: a.nombre })), [aniosDisponibles]);
+
+  // --- ¡NUEVA LÓGICA DE FILTRADO! ---
+  const materiasFiltradas = React.useMemo(() => {
+    // Si no hay filtro, muestra todas las materias
+    if (!filtroAnio) return initialData;
+
+    // 1. Encontramos los IDs de las materias que pertenecen al año seleccionado en 'planesDeEstudio'
+    const materiaIdsDelAnio = planesDeEstudio
+      .filter(plan => plan.anio_id === filtroAnio)
+      .map(plan => plan.materia_id);
+    
+    // 2. Filtramos la lista principal de materias para mostrar solo las que coinciden
+    return initialData.filter(materia => materiaIdsDelAnio.includes(materia.id_materia));
+    
+  }, [initialData, filtroAnio, planesDeEstudio]);
 
   /**
    * Manejador para abrir el modal en modo "Agregar".
@@ -85,9 +107,23 @@ export default function Materias({ initialData }) {
         </Button>
       </Box>
 
+      {/* --- ¡NUEVO FILTRO! --- */}
+      <TextField
+        select
+        label="Filtrar por Año"
+        value={filtroAnio}
+        onChange={(e) => setFiltroAnio(e.target.value)}
+        sx={{ minWidth: 200, mb: 2 }}
+      >
+        <MenuItem value=""><em>Todos los Años</em></MenuItem>
+        {anioOptions.map(option => (
+          <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+        ))}
+      </TextField>
+
       {/* Renderiza la tabla con los datos y la configuración de columnas. */}
       <GenericTable
-        data={initialData}
+        data={materiasFiltradas}
         columns={columns}
         containerProps={{ sx: { boxShadow: 'none' } }}
       />

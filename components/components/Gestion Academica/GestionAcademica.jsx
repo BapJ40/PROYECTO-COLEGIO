@@ -20,13 +20,15 @@ import Asignaturas from './Asignaturas/Asignaturas';
  * @param {Array} props.initialMaterias - La lista inicial de materias.
  * @param {Array} props.initialAsignaciones - La lista inicial de asignaciones.
  * @param {Array} props.initialDocentes - La lista inicial de docentes.
+ * @param {Array} props.initialPlanesDeEstudio - La lista inicial de planes de estudio.
  */
 export default function GestionAcademica({ 
   initialAnios, 
   initialSecciones, 
   initialMaterias, 
   initialAsignaciones,
-  initialDocentes
+  initialDocentes,
+  initialPlanesDeEstudio
 }) {
   // Estado para mantener un registro de la vista (pestaña) que está actualmente activa.
   const [vistalActual, setVistaActual] = React.useState('años');
@@ -54,7 +56,7 @@ export default function GestionAcademica({
         // A la vista 'Secciones', le pasamos sus datos y también las listas de años y docentes que su formulario necesita.
         return <Secciones initialData={initialSecciones} aniosDisponibles={initialAnios} docentesDisponibles={initialDocentes} />;
       case 'materias':
-        return <Materias initialData={initialMaterias} />;
+        return <Materias initialData={initialMaterias} aniosDisponibles={initialAnios} planesDeEstudio={initialPlanesDeEstudio} />;
       case 'asignaturas':
         // A la vista 'Asignaturas', le pasamos casi todos los datos, ya que su formulario de creación los necesita todos.
         return <Asignaturas 

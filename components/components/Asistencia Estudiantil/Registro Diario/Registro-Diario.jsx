@@ -133,7 +133,15 @@ export default function RegistroDiario( { vistaProfesor = false, fuenteDeDatos, 
 
   const handleAnioChange = (nuevoAnioId) => {
     setAñoSeleccionado(nuevoAnioId);
-    setSeccionSeleccionada(''); // Resetea la sección al cambiar el año.
+    // La misma lógica que en GestionEstudiantes
+    const seccionesDeEseAnio = seccionesDisponibles.filter(
+    seccion => seccion.anio_id === nuevoAnioId
+    );
+    if (seccionesDeEseAnio.length > 0) {
+    setSeccionSeleccionada(seccionesDeEseAnio[0].id_seccion);
+    } else {
+    setSeccionSeleccionada('');
+    }
   };
 
   const handleMarcarTodosPresente = () => {

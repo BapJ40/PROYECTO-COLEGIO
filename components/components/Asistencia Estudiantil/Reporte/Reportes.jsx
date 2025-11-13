@@ -50,10 +50,23 @@ export default function Reportes( { fuenteDeDatos, asistencias, aniosDisponibles
   const [lapsoSeleccionado, setLapsoSeleccionado] = React.useState('1');
   const [tipoReporte, setTipoReporte] = React.useState('mensual');
 
+  
+
   // --- LÓGICA MEMORIZADA PARA FILTROS EN CASCADA ---
   const anioOptions = React.useMemo(() => { if (!aniosDisponibles) return []; return aniosDisponibles.map(a => ({ value: a.id_anio, label: a.nombre })); }, [aniosDisponibles]);
   const seccionOptions = React.useMemo(() => { if (!año || !seccionesDisponibles) return []; return seccionesDisponibles.filter(s => s.anio_id === año).map(s => ({ value: s.id_seccion, label: `Sección ${s.letra_seccion}` })); }, [año, seccionesDisponibles]);
-  const handleAnioChange = (nuevoAnioId) => { setAño(nuevoAnioId); setSeccion(''); };
+  const handleAnioChange = (nuevoAnioId) => {
+    setAño(nuevoAnioId);
+    // La misma lógica que en GestionEstudiantes
+    const seccionesDeEseAnio = seccionesDisponibles.filter(
+    seccion => seccion.anio_id === nuevoAnioId
+    );
+    if (seccionesDeEseAnio.length > 0) {
+    setSeccion(seccionesDeEseAnio[0].id_seccion);
+    } else {
+    setSeccion('');
+    }
+  };
 
   // --- PRE-PROCESAMIENTO MEMORIZADO DE ASISTENCIAS ---
   const asistenciasMapeadas = React.useMemo(() => {
