@@ -3,12 +3,11 @@ import React from 'react';
 // Importa el componente Box de Material-UI para el layout.
 import Box from '@mui/material/Box';
 // Importa el componente Button de Material-UI.
-import { Button } from '@mui/material';
+import { Button, TextField } from '@mui/material';
 
 // --- Importaciones de Componentes Genéricos Personalizados ---
 import BotonFecha from '../../Componente generico/Boton-Fecha';
 import DropdownSelector from '../../Componente generico/BotonGrado';
-import Barradebusqueda from '../../Componente generico/Barra-de-busqueda';
 import SelectorMesAno from '../Registro Mensual/BotonMesAno';
 
 /**
@@ -30,7 +29,6 @@ import SelectorMesAno from '../Registro Mensual/BotonMesAno';
  * @param {boolean} props.registroMensual - Flag para mostrar los controles del registro mensual.
  * @param {Date} props.fecha - La fecha actual seleccionada.
  * @param {Function} props.onFechaChange - Callback que se ejecuta cuando cambia la fecha.
- * @param {boolean} [props.busquedaDisabled=false] - Flag para deshabilitar la barra de búsqueda.
  * @param {Function} props.onMarcarTodosPresente - Callback para el botón "Marcar Todos".
  * @param {boolean} [props.filtrosActivos=false] - Flag que indica si hay filtros aplicados.
  */
@@ -39,7 +37,7 @@ export default function BotonesRegistros({
   onAñoChange, onSeccionChange, onBusquedaChange,
   añoOptions, seccionOptions, vistaProfesor = false,
   registroDiario, registroMensual, fecha, onFechaChange,
-  busquedaDisabled = false, onMarcarTodosPresente, filtrosActivos = false
+  onMarcarTodosPresente, filtrosActivos = false
 }) {
 
   return (
@@ -84,13 +82,14 @@ export default function BotonesRegistros({
       
       {/* Muestra la barra de búsqueda solo en la vista de registro diario. */}
       {registroDiario && (
-        <Barradebusqueda 
-          label={vistaProfesor ? "Buscar Docente" : "Buscar Estudiante"} // La etiqueta cambia según la vista.
-          placeholder="Buscar por nombre..."
-          value={busqueda}
-          onChange={onBusquedaChange} // Pasa la función de callback directamente.
+        <TextField 
+          label={vistaProfesor ? "Buscar Docente" : "Buscar Estudiante"}
+          placeholder="Buscar por nombre o cédula..."
+          variant="outlined"
+          size="medium" // Para que tenga una altura similar a los selectores
+          value={"" || busqueda} // Asegura que el valor nunca sea undefined
+          onChange={onBusquedaChange}
           sx={{ width: '300px' }}
-          disabled={busquedaDisabled}
         />
       )}
 
@@ -99,8 +98,8 @@ export default function BotonesRegistros({
       {registroDiario && filtrosActivos && (
         <Button 
           variant="outlined" 
-          size="small"
           onClick={onMarcarTodosPresente} // Al hacer clic, llama a la función proporcionada por el padre.
+          sx={{ minHeight: '55px' }} // Limita la altura para que coincida con otros controles.
         >
           Marcar Todos como Presente
         </Button>

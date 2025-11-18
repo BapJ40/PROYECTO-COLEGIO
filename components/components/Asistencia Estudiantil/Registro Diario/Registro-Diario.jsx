@@ -1,10 +1,11 @@
 import React from 'react';
-import { Typography, Box, Button } from '@mui/material';
+import { Typography, Box, Button, Chip } from '@mui/material';
 import BotonesRegistros from './Botones-Registros-Diario'; // Componente para la barra de filtros
 import TablarRegistroDiario from './TablarRegistroDiario'; // Componente para la tabla de asistencia
 import { guardarAsistenciaDiaria } from '@/actions/asistenciaActions'; // Server Action para guardar los datos
 import { format } from 'date-fns'; // Librería para formatear fechas (aunque no se usa directamente, es buena práctica tenerla si se necesita)
 import ModalDetalleAsistencia from './ModalDetalleAsistencia'; // Componente para el modal de detalles por materia
+import ModalHistorialEstudiante from './ModalHistorialEstudiante'; // Componente para el modal de historial del estudiante
 
 // Función de ayuda para convertir una fecha a un string 'YYYY-MM-DD' en UTC.
 // Es CRUCIAL usar UTC para evitar que la fecha cambie de día debido a la zona horaria del servidor o del cliente.
@@ -38,8 +39,9 @@ export default function RegistroDiario( { vistaProfesor = false, fuenteDeDatos, 
   const [attendanceData, setAttendanceData] = React.useState([]);
 
   // Estado para controlar el modal de detalles
-  const [modalDetalleOpen, setModalDetalleOpen] = React.useState(false);
-  const [estudianteParaDetalle, setEstudianteParaDetalle] = React.useState(null);
+  const [modalOpen, setModalOpen] = React.useState(false);
+  const [modoModal, setModoModal] = React.useState(''); // 'detalle' o 'historial'
+  const [personaSeleccionada, setPersonaSeleccionada] = React.useState(null); // Más genérico
 
 
   // --- CÁLCULOS MEMORIZADOS (OPTIMIZACIÓN) ---
@@ -74,62 +76,69 @@ export default function RegistroDiario( { vistaProfesor = false, fuenteDeDatos, 
     }, {});
   }, [asistencias]);
 
-
   // --- EFECTO PRINCIPAL: PROCESAMIENTO DE DATOS PARA LA TABLA ---
-
   // Este `useEffect` es el corazón del componente. Se ejecuta cada vez que cambia un filtro o los datos fuente.
   React.useEffect(() => {
-    // 1. FILTRADO ADAPTATIVO: Se filtra la lista de personas (estudiantes o docentes).
-    let personasFiltradas;
-    if (vistaProfesor) {
-      personasFiltradas = fuenteDeDatos || []; // Para profesores, se usa la lista completa.
+  // Empezamos con la lista completa de la fuente de datos.
+  let personasParaMostrar = fuenteDeDatos || [];
+
+  // --- PASO 1: APLICAR FILTROS DE CONTEXTO (Año/Sección o Vista de Profesor) ---
+  
+  if (vistaProfesor) {
+    // Para profesores, la lista base es siempre la lista completa.
+    // No hacemos nada en este paso. 'personasParaMostrar' ya es la lista de docentes.
+  } else {
+    // Para estudiantes, la lista base DEPENDE de si hay una sección seleccionada.
+    if (seccionSeleccionada) {
+      personasParaMostrar = personasParaMostrar.filter(p => p.seccion_actual_id === seccionSeleccionada);
     } else {
-      if (!seccionSeleccionada || !fuenteDeDatos) { // Para estudiantes, se requiere una sección.
-        setAttendanceData([]);
-        return; // Salida temprana si no hay nada que filtrar.
-      }
-      personasFiltradas = fuenteDeDatos.filter(p => p.seccion_actual_id === seccionSeleccionada);
+      // Si no hay sección seleccionada, no mostramos NADA (a menos que se use la búsqueda global).
+      // Se manejará en el siguiente paso.
+      personasParaMostrar = [];
     }
+  }
 
-    // Aplica el filtro de búsqueda de texto a la lista ya filtrada.
-    if (busqueda) {
-      const busquedaLower = busqueda.toLowerCase();
-      personasFiltradas = personasFiltradas.filter(p =>
-        (p.nombre || '').toLowerCase().includes(busquedaLower) ||
-        (p.apellidos || '').toLowerCase().includes(busquedaLower) ||
-        (p.cedula || '').includes(busquedaLower)
-      );
-    }
+  // --- PASO 2: APLICAR FILTRO DE BÚSQUEDA POR TEXTO ---
+  if (busqueda) {
+    const busquedaLower = busqueda.toLowerCase();
+
+    // Si ya teníamos una lista filtrada por sección, buscamos DENTRO de ella.
+    // Si no, buscamos en la lista COMPLETA original.
+    const listaParaBuscar = seccionSeleccionada ? personasParaMostrar : (fuenteDeDatos || []);
+    
+    personasParaMostrar = listaParaBuscar.filter(p =>
+      (p.nombre || '').toLowerCase().includes(busquedaLower) ||
+      (p.apellidos || '').toLowerCase().includes(busquedaLower) ||
+      (p.cedula || '').includes(busquedaLower)
+    );
+  }
   
-    // 2. CONSTRUCCIÓN DE LA TABLA: Se mapean las personas filtradas al formato que la tabla necesita.
-    const fechaKey = toLocalDateString(fecha);
-    const datosParaTabla = personasFiltradas.map(e => {
-      // Busca la asistencia guardada para esta persona en esta fecha específica.
-      const asistenciaDelDia = asistenciasMapeadas[e.cedula]?.[fechaKey];
-      // Determina la lista de materias de forma adaptativa.
-      const materiasAsignadas = vistaProfesor 
-        ? (e.seccion_docente_materia || []).map(rel => rel.materias)
-        : (e.secciones?.seccion_docente_materia || []).map(rel => rel.materias);
+  // --- CONSTRUCCIÓN DE LA TABLA (la lógica de adentro no cambia) ---
+  const fechaKey = toLocalDateString(fecha);
+  const datosParaTabla = personasParaMostrar.map(e => {
+    const asistenciaDelDia = asistenciasMapeadas[e.cedula]?.[fechaKey];
+    const materiasAsignadas = vistaProfesor 
+      ? (e.seccion_docente_materia || []).map(rel => rel.materias)
+      : (e.secciones?.seccion_docente_materia || []).map(rel => rel.materias);
 
-      return {
-        id: e.cedula,
-        nombre: `${e.nombre} ${e.apellidos}`,
-        presente: asistenciaDelDia?.status === 'P',
-        justificado: asistenciaDelDia?.status === 'J',
-        tarde: asistenciaDelDia?.status === 'T',
-        observaciones: asistenciaDelDia?.observacion || '',
-        detalle_materias: asistenciaDelDia?.asistencias_detalles || [],
-        listaMaterias: materiasAsignadas, // Se pasa al modal.
-      };
-    });
+    return {
+      ...e,
+      id: e.cedula,
+      nombre: `${e.nombre} ${e.apellidos}`,
+      presente: asistenciaDelDia?.status === 'P',
+      justificado: asistenciaDelDia?.status === 'J',
+      tarde: asistenciaDelDia?.status === 'T',
+      observaciones: asistenciaDelDia?.observacion || '',
+      detalle_materias: asistenciaDelDia?.asistencias_detalles || [],
+      listaMaterias: materiasAsignadas,
+    };
+  });
   
-    // 3. ACTUALIZACIÓN DE ESTADO: Se actualiza el estado `attendanceData` con los datos recién procesados.
-    setAttendanceData(datosParaTabla);
+  setAttendanceData(datosParaTabla);
 
-  }, [fuenteDeDatos, asistenciasMapeadas, seccionSeleccionada, busqueda, fecha, vistaProfesor]);
-
-
-  // --- MANEJADORES DE EVENTOS ---
+}, [fuenteDeDatos, asistenciasMapeadas, seccionSeleccionada, busqueda, fecha, vistaProfesor]);
+  
+// --- MANEJADORES DE EVENTOS ---
 
   const handleAnioChange = (nuevoAnioId) => {
     setAñoSeleccionado(nuevoAnioId);
@@ -160,28 +169,43 @@ export default function RegistroDiario( { vistaProfesor = false, fuenteDeDatos, 
       const updatedData = [...prevData];
       const currentRow = { ...updatedData[rowIndex] };
 
-      // Lógica de exclusión para los checkboxes de asistencia.
-      if (typeof newValue === 'boolean') {
-        currentRow.presente = false;
-        currentRow.justificado = false;
-        currentRow.tarde = false;
+      if (['presente', 'justificado', 'tarde'].includes(field)) {
+          currentRow.presente = field === 'presente' ? newValue : false;
+          currentRow.justificado = field === 'justificado' ? newValue : false;
+          currentRow.tarde = field === 'tarde' ? newValue : false;
+      } else {
+          currentRow[field] = newValue;
       }
-      currentRow[field] = newValue; // Se activa el checkbox seleccionado o se actualiza el texto.
-      
+
       updatedData[rowIndex] = currentRow;
       return updatedData;
     });
   };
   
-  const handleOpenDetalle = (estudiante) => {
-    setEstudianteParaDetalle(estudiante);
-    setModalDetalleOpen(true);
+  const handleOpenDetalle = (persona) => {
+    setPersonaSeleccionada(persona);
+    setModoModal('detalle'); // Ponemos el modo en 'detalle'
+    setModalOpen(true);
+  };
+
+  // Abrir el modal de HISTORIAL de asistencia
+  const handleEstudianteClick  = (persona) => {
+    setPersonaSeleccionada(persona);
+    setModoModal('historial'); // Ponemos el modo en 'historial'
+    setModalOpen(true);
+  };
+
+  // Función genérica para cerrar cualquier modal
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setPersonaSeleccionada(null);
+    setModoModal(''); // Limpiamos el modo
   };
 
   const handleGuardarDetalles = (detalles) => {
     setAttendanceData(prevData =>
       prevData.map(est =>
-        est.id === estudianteParaDetalle.id ? { ...est, detalle_materias: detalles } : est
+        est.id === personaSeleccionada.id ? { ...est, detalle_materias: detalles } : est
       )
     );
   };
@@ -195,7 +219,7 @@ export default function RegistroDiario( { vistaProfesor = false, fuenteDeDatos, 
   };
 
   // Variable booleana para simplificar la lógica de renderizado condicional.
-  const filtrosActivos = vistaProfesor || seccionSeleccionada;
+  const filtrosActivos = vistaProfesor || seccionSeleccionada || busqueda ;
 
   // --- RENDERIZADO DEL COMPONENTE (JSX) ---
   return (
@@ -222,14 +246,12 @@ export default function RegistroDiario( { vistaProfesor = false, fuenteDeDatos, 
           registroMensual={false}
           fecha={fecha}
           onFechaChange={setFecha}
-          busquedaDisabled={!filtrosActivos}
           onMarcarTodosPresente={handleMarcarTodosPresente}
           filtrosActivos={filtrosActivos}
         />
-
         {/* Renderizado condicional: o se muestra la tabla, o se muestra un mensaje de ayuda. */}
         { filtrosActivos ?
-          <TablarRegistroDiario fuenteDeDatos={attendanceData} vistaProfesor={vistaProfesor} onCellChange={handleCellChange} onOpenDetalle={handleOpenDetalle} />
+          <TablarRegistroDiario fuenteDeDatos={attendanceData} vistaProfesor={vistaProfesor} onCellChange={handleCellChange} onOpenDetalle={handleOpenDetalle} onEstudianteClick={handleEstudianteClick} />
           :
           <Box sx={{  
               display: 'flex',
@@ -262,15 +284,24 @@ export default function RegistroDiario( { vistaProfesor = false, fuenteDeDatos, 
       </Box>
 
       {/* Renderizado condicional del modal. Solo se monta en el DOM cuando es necesario. */}
-      {estudianteParaDetalle && (
-        <ModalDetalleAsistencia
-          open={modalDetalleOpen}
-          onClose={() => setModalDetalleOpen(false)}
-          fuenteDeDatos={estudianteParaDetalle}
-          onGuardarDetalles={handleGuardarDetalles}
-          vistaProfesor={vistaProfesor}
-        />
-      )}
+      {personaSeleccionada && (
+        <>
+          <ModalDetalleAsistencia
+            open={modalOpen && modoModal === 'detalle'}
+            onClose={handleCloseModal}
+            fuenteDeDatos={personaSeleccionada}
+            onGuardarDetalles={handleGuardarDetalles}
+            vistaProfesor={vistaProfesor}
+          />
+          <ModalHistorialEstudiante
+              open={modalOpen && modoModal === 'historial'}
+              onClose={handleCloseModal}
+              persona={personaSeleccionada}
+              asistenciasCompletas={asistencias} 
+              vistaProfesor={vistaProfesor}
+          />
+        </>
+      )}    
     </>
   );
 }

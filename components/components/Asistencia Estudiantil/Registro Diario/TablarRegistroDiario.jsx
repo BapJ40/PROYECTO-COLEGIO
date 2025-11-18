@@ -2,7 +2,7 @@ import React from 'react';
 // Importa el componente de tabla base que se encargará del renderizado.
 import GenericTable from '../../Componente generico/TablaBase';
 // Importa varios componentes de Material-UI para crear la interfaz de la tabla.
-import { Checkbox, TextField, IconButton, Button, Badge, Tooltip } from '@mui/material';
+import { Checkbox, TextField, IconButton, Button, Badge, Tooltip, Typography } from '@mui/material';
 // Importa el ícono que se usará en el botón de detalles.
 import NotesIcon from '@mui/icons-material/Notes';
 
@@ -45,7 +45,7 @@ const TextFieldComponent = ({ value, onChange }) => (
  * @param {Function} props.onCellChange - Callback que se ejecuta cuando el valor de una celda cambia.
  * @param {Function} props.onOpenDetalle - Callback que se ejecuta para abrir el modal de detalles.
  */
-export default function TablaRegistroDiario({ fuenteDeDatos, vistaProfesor = false, onCellChange, onOpenDetalle }) {
+export default function TablaRegistroDiario({ fuenteDeDatos, vistaProfesor = false, onCellChange, onOpenDetalle, onEstudianteClick }) {
 
   // --- DEFINICIÓN DE LAS COLUMNAS DE LA TABLA ---
   // Este array define la estructura, encabezados y contenido de cada columna.
@@ -54,12 +54,25 @@ export default function TablaRegistroDiario({ fuenteDeDatos, vistaProfesor = fal
       field: 'nombre', // Coincide con la propiedad 'nombre' en los objetos de `fuenteDeDatos`.
       // El título de la columna cambia dinámicamente.
       headerName: `${vistaProfesor ? 'Profesor' : 'Estudiante'}`,
-      align: 'left',
-      sx: { fontWeight: 'bold' } // Estilo para el texto del encabezado.
+      align: 'ce',
+      sx: { fontWeight: 'bold' }, // Estilo para el texto del encabezado.
+      component: ({ rowData }) => (
+        <Typography 
+          variant="body2" 
+          onClick={() => onEstudianteClick(rowData)} // <-- Llama a la función del padre
+          sx={{ 
+            cursor: 'pointer', 
+            '&:hover': { textDecoration: 'underline' } 
+          }}
+        >
+          {rowData.nombre}
+        </Typography>
+      )
     },
     {
       field: 'presente',
       headerName: 'Presente',
+      align: 'center',
       // `component` es una prop especial de `GenericTable` que define cómo renderizar la celda.
       // Recibe `value` (el valor del campo 'presente') y `onChange` (una función para notificar cambios).
       component: ({ value, onChange }) => (
@@ -69,6 +82,7 @@ export default function TablaRegistroDiario({ fuenteDeDatos, vistaProfesor = fal
     {
       field: 'justificado',
       headerName: 'Justificado',
+      align: 'center',
       component: ({ value, onChange }) => (
         <CheckboxComponent value={value} onChange={onChange} />
       )
@@ -76,6 +90,7 @@ export default function TablaRegistroDiario({ fuenteDeDatos, vistaProfesor = fal
     {
       field: 'tarde',
       headerName: 'Tarde',
+      align: 'center',
       component: ({ value, onChange }) => (
         <CheckboxComponent value={value} onChange={onChange} />
       )

@@ -66,10 +66,16 @@ export default function Materias({ initialData, aniosDisponibles, planesDeEstudi
    * Manejador para abrir el modal en modo "Editar".
    * @param {object} materia - El objeto de la materia de la fila seleccionada.
    */
+  // ¡MEJORA! Al editar, necesitamos saber el nombre del año.
   const handleOpenEditModal = (materia) => {
-    // Guarda los datos de la materia seleccionada en el estado.
-    setMateriaAEditar(materia);
-    // Abre el modal.
+    // Buscamos en el plan de estudios a qué año pertenece esta materia
+    const plan = planesDeEstudio.find(p => p.materia_id === materia.id_materia);
+    const anio = aniosDisponibles.find(a => a.id_anio === plan?.anio_id);
+    
+    setMateriaAEditar({
+      ...materia,
+      anio: anio?.nombre // Añadimos el nombre del año al objeto
+    });
     setModalOpen(true);
   };
   
@@ -141,6 +147,8 @@ export default function Materias({ initialData, aniosDisponibles, planesDeEstudi
           datosAeditar={materiaAEditar} 
           // Se le pasa la función para que el formulario pueda cerrar el modal.
           onClose={handleCloseModal}
+          // Se le pasan los años disponibles para el selector dentro del formulario.
+          aniosDisponibles={aniosDisponibles}
         />
       </ModalGenerico>
     </>

@@ -15,47 +15,19 @@ import PublishIcon from '@mui/icons-material/Publish';
  */
 export default function FiltrosGestionEstudiantes({
   año, onAñoChange, añoOptions, seccion, seccionOptions, onSeccionChange, 
-  todosLosEstudiantes, estudianteBuscado, onEstudianteBuscadoChange, onAgregarEstudiante, onImportarDatos, onExportar, exportarDisabled, textoBusqueda, onTextoBusquedaChange
+  onAgregarEstudiante, onImportarDatos, onExportar, exportarDisabled, busqueda, onBusquedaChange
 }) {
   return (
     // El contenedor principal usa Flexbox para alinear todos los elementos.
     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, mr: 2 }}>
       
       {/* --- BÚSQUEDA CON AUTOCOMPLETE --- */}
-      <Autocomplete
-        sx={{ flex: 1, mr: 2 }} // Ocupa el espacio flexible a la izquierda.
-        
-        // Las opciones para el menú desplegable solo se muestran si el usuario ha comenzado a escribir.
-        options={textoBusqueda.length > 0 ? (todosLosEstudiantes || []) : []}
-        
-        // Define qué texto se muestra para cada opción en la lista.
-        getOptionLabel={(option) => `${option.nombre} ${option.apellidos} - C.I: ${option.cedula}`}
-        
-        // --- CONTROL DEL VALOR SELECCIONADO ---
-        // `value` es el objeto del estudiante que ha sido seleccionado de la lista.
-        value={estudianteBuscado}
-        // `onChange` notifica al padre cuando se selecciona un nuevo estudiante.
-        onChange={(event, newValue) => {
-          onEstudianteBuscadoChange(newValue);
-        }}
-      
-        // --- CONTROL DEL TEXTO DEL INPUT ---
-        // `inputValue` es el texto que el usuario está escribiendo en el campo.
-        inputValue={textoBusqueda}
-        // `onInputChange` notifica al padre cada vez que el texto del input cambia.
-        onInputChange={(event, newInputValue) => {
-          onTextoBusquedaChange(newInputValue);
-        }}
-      
-        // Ayuda a React a identificar qué opción está seleccionada.
-        isOptionEqualToValue={(option, value) => option.cedula === value.cedula}
-        
-        noOptionsText="No se encontraron estudiantes"
-        
-        // Define cómo se renderiza el campo de texto del Autocomplete.
-        renderInput={(params) => (
-          <TextField {...params} label="Buscar Estudiante por Nombre o Cédula" />
-        )}
+      <TextField
+        label="Buscar Estudiante por Nombre o Cédula"
+        variant="outlined"
+        value={busqueda}
+        onChange={onBusquedaChange}
+        sx={{ flex: 1, mr: 2 }}
       />
 
       {/* --- FILTROS Y BOTONES A LA DERECHA --- */}

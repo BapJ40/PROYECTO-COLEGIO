@@ -15,8 +15,9 @@ import CeldaAsistenciaEditable from './CeldaAsistenciaEditable';
  * @param {Array} props.fuenteDeDatos - Los datos de los estudiantes/docentes para las filas.
  * @param {boolean} props.vistaProfesor - Flag para adaptar la tabla.
  * @param {Function} props.onCeldaClick - Callback que se ejecuta al hacer clic en una celda de asistencia.
+ * @param {Function} props.onVerDetalleClick - Callback que se ejecuta al hacer clic para ver detalles de una celda de asistencia.
  */
-export default function TablaRegistroMensual({ fechaSeleccionada, fuenteDeDatos, vistaProfesor, onCeldaClick }) {
+export default function TablaRegistroMensual({ fechaSeleccionada, fuenteDeDatos, vistaProfesor, onCeldaClick, onVerDetalleClick }) {
 
   // --- GENERACIÓN DE COLUMNAS CON useMemo (OPTIMIZACIÓN) ---
   // `useMemo` es crucial aquí. Evita que toda la lógica de cálculo de columnas se ejecute en cada renderizado.
@@ -52,23 +53,37 @@ export default function TablaRegistroMensual({ fechaSeleccionada, fuenteDeDatos,
     
     // Se generan las columnas dinámicas, una por cada día hábil.
     const columnasDinamicas = diasHabiles.map((dia) => {
-      // Se define el nombre del campo que corresponderá a esta columna (ej: 'dia_1', 'dia_2').
-      const fieldName = `dia_${dia}`; 
+    const fieldName = `dia_${dia}`; 
 
-      return {
-        field: fieldName,
-        headerName: dia.toString(), // El encabezado de la columna es solo el número del día.
-        align: 'center',
-        width: 40, // Ancho fijo y pequeño para las celdas de día.
-        // `component` define cómo se renderizará cada celda de esta columna.
-        component: ({ value, rowIndex }) => (        
-          <CeldaAsistenciaEditable
-            asistencia={value} // `value` es el objeto de asistencia para esta persona en este día (ej: { status: 'P' }).
-            // Se pasa una función `onClick` que llama al callback del padre (`onCeldaClick`).
-            // Es crucial pasar `rowIndex` y `fieldName` para que el padre sepa exactamente qué celda se clickeó.
-            onClick={(event) => onCeldaClick(event, rowIndex, fieldName)}
-          />
-        ),
+    return {
+    field: fieldName,
+    headerName: dia.toString(),
+    align: 'center',
+    width: 40,
+    // 'component' recibe 'value' y 'rowIndex' de GenericTable
+    component: ({ value, rowIndex }) => {
+          const tieneDetalles = value?.asistencias_detalles?.length > 0;
+          
+          // --- ¡LÓGICA 'onClick' MEJORADA! ---
+          const handleClick = (event) => {
+            // Si hay una función para 'ver detalles', la llamamos.
+            if (onVerDetalleClick) {
+              onVerDetalleClick(value, rowIndex, dia);
+            } 
+            // Si no, si hay una función para 'editar' (abrir menú), la llamamos.
+            else if (onCeldaClick) {
+              onCeldaClick(event, rowIndex, fieldName);
+            }
+          };
+
+          return (
+            <CeldaAsistenciaEditable
+              asistencia={value}
+              // La celda es "clicable" si CUALQUIERA de las dos funciones existe.
+              onClick={onCeldaClick || onVerDetalleClick ? handleClick : undefined}
+            />
+          );
+        },
       };
     });
 
@@ -97,7 +112,7 @@ export default function TablaRegistroMensual({ fechaSeleccionada, fuenteDeDatos,
       ...columnasDinamicas,
       columnaTotal,
     ];
-  }, [fechaSeleccionada, vistaProfesor, onCeldaClick]); 
+  }, [fechaSeleccionada, vistaProfesor, onCeldaClick, onVerDetalleClick]); 
 
   // --- RENDERIZADO DEL COMPONENTE (JSX) ---
   return (

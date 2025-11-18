@@ -61,7 +61,7 @@ export async function agregarEstudiante(data: EstudianteData) {
         apellidos: data.apellidos,
         genero: data.genero,
         // Convierte el string de fecha a un objeto Date en formato UTC.
-        fecha_nacimiento: new Date(`${data.fecha_nacimiento}T00:00:00.000Z`),
+        fecha_nacimiento: data.fecha_nacimiento ? new Date(`${data.fecha_nacimiento}T00:00:00.000Z`) : null,
         // Usa `|| null` para asegurar que los campos opcionales vacíos se guarden como NULL en la BD.
         email: data.email || null,
         direccion: data.direccion || null,
@@ -140,7 +140,7 @@ export async function actualizarEstudiante(cedula: string, data: EstudianteData)
       data: {
         nombre: data.nombre,
         apellidos: data.apellidos,
-        fecha_nacimiento: new Date(`${data.fecha_nacimiento}T00:00:00.000Z`),
+        fecha_nacimiento: data.fecha_nacimiento ? new Date(`${data.fecha_nacimiento}T00:00:00.000Z`) : null,
         email: data.email || null,
         genero: data.genero || null,
         telefono: data.telefono || null,

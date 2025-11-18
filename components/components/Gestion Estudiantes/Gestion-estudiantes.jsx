@@ -33,8 +33,8 @@ const GestionEstudiantes = ( { datosIniciales, aniosDisponibles, seccionesDispon
   // Estado para los filtros
   const [añoSeleccionado, setAñoSeleccionado] = React.useState('');
   const [seccionSeleccionada, setSeccionSeleccionada] = React.useState('');
-  const [estudianteBuscado, setEstudianteBuscado] = React.useState(null); // Objeto del Autocomplete
-  const [textoBusqueda, setTextoBusqueda] = React.useState(''); // Texto del Autocomplete
+  const [busquedaEstudiante, setBusquedaEstudiante] = React.useState('');
+
 
   // --- LÓGICA MEMORIZADA PARA FILTROS Y DATOS ---
   const anioOptions = React.useMemo(() => aniosDisponibles.map(anio => ({ value: anio.id_anio, label: anio.nombre })), [aniosDisponibles]);
@@ -48,16 +48,43 @@ const GestionEstudiantes = ( { datosIniciales, aniosDisponibles, seccionesDispon
 
   // `useMemo` para calcular la lista final de estudiantes a mostrar en la tabla.
   const estudianteFiltrados = React.useMemo(() => {
-    // Prioridad 1: Si se ha seleccionado un estudiante en la barra de búsqueda, se muestra solo ese.
-    if (estudianteBuscado) return [estudianteBuscado];
-    
-    // Prioridad 2: Si no hay sección seleccionada, no se muestra nada.
-    if (!seccionSeleccionada) return [];
+  // Empezamos con la lista completa de todos los estudiantes.
+  let estudiantesTemp = datosIniciales || [];
 
-    // Por defecto, se filtran los estudiantes que pertenecen a la sección seleccionada.
-    return datosIniciales.filter(est => est.seccion_actual_id === seccionSeleccionada);
+  // --- PASO 1: DETERMINAR LA LISTA BASE (según la sección) ---
+  // Si hay una sección seleccionada, nuestra lista de partida son solo
+  // los estudiantes de esa sección.
+  if (seccionSeleccionada) {
+    estudiantesTemp = estudiantesTemp.filter(est => est.seccion_actual_id === seccionSeleccionada);
+  } else {
+    // Si no hay sección seleccionada, la lista base dependerá de la búsqueda.
+    // Si tampoco hay búsqueda, estará vacía.
+    if (!busquedaEstudiante) {
+      return [];
+    }
+  }
 
-  }, [seccionSeleccionada, estudianteBuscado, datosIniciales]);
+  // --- PASO 2: APLICAR EL FILTRO DE BÚSQUEDA POR TEXTO ---
+  // Si el usuario ha escrito algo, filtramos la lista que determinamos en el paso 1.
+  if (busquedaEstudiante) {
+    const busquedaLower = busquedaEstudiante.toLowerCase();
+
+    // Si había una sección, busca DENTRO de ella.
+    // Si no había sección, 'estudiantesTemp' sigue siendo la lista completa,
+    // por lo que la búsqueda será GLOBAL.
+    return estudiantesTemp.filter(est => {
+      const nombreCompleto = `${est.nombre || ''} ${est.apellidos || ''}`.toLowerCase();
+      const cedula = est.cedula || '';
+      return nombreCompleto.includes(busquedaLower) || cedula.includes(busquedaLower);
+    });
+  }
+  
+  // --- CASO POR DEFECTO ---
+  // Si llegamos aquí, significa que no hay búsqueda por texto.
+  // Devolvemos la lista base (que será la de la sección, o vacía si no hay sección).
+  return estudiantesTemp;
+
+}, [datosIniciales, seccionSeleccionada, busquedaEstudiante]);
 
   // --- MANEJADORES DE EVENTOS ---
   const handleAnioChange = (nuevoAnioId) => {
@@ -136,7 +163,7 @@ const GestionEstudiantes = ( { datosIniciales, aniosDisponibles, seccionesDispon
   };
 
   // Variable booleana para decidir si se muestra la tabla o el mensaje de ayuda.
-  const mostrarTabla = (añoSeleccionado && seccionSeleccionada) || estudianteBuscado;
+  const mostrarTabla = estudianteFiltrados.length > 0 || busquedaEstudiante || seccionSeleccionada;
 
   // --- RENDERIZADO DEL COMPONENTE (JSX) ---
   return (
@@ -156,10 +183,9 @@ const GestionEstudiantes = ( { datosIniciales, aniosDisponibles, seccionesDispon
       <FiltrosGestionEstudiantes 
         año={añoSeleccionado} onAñoChange={handleAnioChange} añoOptions={anioOptions}
         seccion={seccionSeleccionada} onSeccionChange={setSeccionSeleccionada} seccionOptions={seccionOptions}
-        todosLosEstudiantes={datosIniciales} estudianteBuscado={estudianteBuscado} onEstudianteBuscadoChange={handleEstudianteBuscadoChange}
         onAgregarEstudiante={handleOpenAddModal} onImportarDatos={() => setModalImportarOpen(true)}
         onExportar={handleExportarEstudiantes} exportarDisabled={estudianteFiltrados.length === 0}
-        textoBusqueda={textoBusqueda} onTextoBusquedaChange={setTextoBusqueda}
+        busqueda={busquedaEstudiante} onBusquedaChange={(e) => setBusquedaEstudiante(e.target.value)}
       />
 
       <Box sx={{ p: 4, borderRadius: '8px', border: '1px solid #ccc', backgroundColor: '#f9f9f9', mr: 2}}>

@@ -44,22 +44,20 @@ const GestionDocentes = ({ datosIniciales, aniosDisponibles, seccionesDisponible
 
   // --- LÓGICA DE FILTRADO MEMORIZADA ---
   const docentesFiltrados = React.useMemo(() => {
-    // Caso 1: Si el usuario ha seleccionado un docente específico del Autocomplete, se muestra solo ese.
-    if (docenteSeleccionadoBusqueda) {
-      return [docenteSeleccionadoBusqueda];
-    }
-    // Caso 2: Si la barra de búsqueda está vacía, se muestran todos los docentes.
-    if (!textoBusqueda) {
+    // Si no hay nada escrito, muestra a todos
+    if (!busqueda) {
       return datosIniciales;
     }
-    // Caso 3: Si hay texto, se filtra la lista completa.
-    const busquedaLower = textoBusqueda.toLowerCase();
+
+    const busquedaLower = busqueda.toLowerCase();
+
+    // Filtra la lista completa basándose en el texto de búsqueda
     return datosIniciales.filter(docente => {
       const nombreCompleto = `${docente.nombre || ''} ${docente.apellidos || ''}`.toLowerCase();
       const cedula = docente.cedula || '';
       return nombreCompleto.includes(busquedaLower) || cedula.includes(busquedaLower);
     });
-  }, [datosIniciales, textoBusqueda, docenteSeleccionadoBusqueda]); // Se recalcula si cambian los datos, el texto o la selección.
+  }, [datosIniciales, busqueda]); // Ahora solo depende de estas dos variables
 
   // --- MANEJADORES DE EVENTOS ---
 
@@ -133,31 +131,30 @@ const GestionDocentes = ({ datosIniciales, aniosDisponibles, seccionesDisponible
       </Box>
 
       {/* Barra de búsqueda con Autocomplete. */}
-      <Autocomplete 
-        options={textoBusqueda.length > 0 ? (datosIniciales || []) : []} // Las opciones solo aparecen si el usuario escribe.
-        getOptionLabel={(option) => `${option.nombre} ${option.apellidos} - C.I: ${option.cedula}`}
-        value={docenteSeleccionadoBusqueda || null}
-        onChange={(event, newValue) => {
-          setDocenteSeleccionadoBusqueda(newValue);
-          if (!newValue) setTextoBusqueda(''); // Si se limpia, resetea el texto.
-        }}
-        inputValue={textoBusqueda || ''}
-        onInputChange={(event, newInputValue) => {
-          setTextoBusqueda(newInputValue);
-          if (newInputValue) setDocenteSeleccionadoBusqueda(null); // Si se escribe, se anula la selección.
-        }}
-        isOptionEqualToValue={(option, value) => option.id === value.id}
-        noOptionsText="No se encontraron coincidencias"
-        renderInput={(params) => (
-          <TextField {...params} label='Buscar Docente' placeholder='Buscar por nombre, apellidos o cédula...' />
-        )}
-        sx={{ my: 3, pr: 2 }}
+      <TextField 
+        label="Buscar Docente"
+        placeholder="Escribe un nombre, apellido o cédula..."
+        variant="outlined"
+        fullWidth // Hacemos que ocupe todo el ancho disponible
+        value={busqueda}
+        onChange={(e) => setBusqueda(e.target.value)}
+        sx={{ my: 3, pr: 2, }}
       />
 
+      
+      { docentesFiltrados && docentesFiltrados.length > 0 && (
+      <>
       {/* La cuadrícula de tarjetas de docentes. */}
       <Box sx={{ mr: 2 }}>
         <TablaDoncentes docentesFiltrados={docentesFiltrados} onAction={handleAction} />
       </Box>
+      </>
+      )} 
+      { docentesFiltrados && docentesFiltrados.length === 0 && (
+        <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', border: '2px dashed #ccc', borderRadius: '8px', backgroundColor: '#f0f0f0', height: '200px', mt: 2, mr: 2 }}>
+          <Typography variant="h6" color="text.secondary">No se encontraron docentes.</Typography>
+        </Box>
+      )}
 
       {/* Modal para Agregar/Editar (usando FormularioDocente). */}
       <ModalGenerico

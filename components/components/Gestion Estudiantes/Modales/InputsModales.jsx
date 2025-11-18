@@ -2,7 +2,7 @@ import React from 'react';
 // Importa componentes de Material-UI para la maquetación y el formulario.
 import { Box, Button, Typography, MenuItem, TextField } from '@mui/material';
 // Importa la función `format` de `date-fns` para formatear fechas.
-import { format } from 'date-fns';
+import { format, getTime } from 'date-fns';
 // Importa las Server Actions relacionadas con los estudiantes.
 import { agregarEstudiante, asignarSeccionEstudiante, actualizarEstudiante  } from '@/actions/estudianteActions';
 
@@ -47,6 +47,7 @@ export default function InputsModales( { datosAeditar = null, vistaProfesor = fa
     const nombre = formData.get('nombre');
     const apellidos = formData.get('apellidos');
     const nombre_representante = formData.get('nombre_representante');
+    const fecha_nacimiento = formData.get('fecha_nacimiento');
 
     // Validación de Cédula
     if (cedula && (!/^\d+$/.test(cedula) || cedula.length > 8)) {
@@ -60,7 +61,9 @@ export default function InputsModales( { datosAeditar = null, vistaProfesor = fa
     if (telefono_representante && (!/^\d+$/.test(telefono_representante) || telefono_representante.length > 11)) {
       newErrors.telefono_representante = 'El teléfono solo debe contener números (máx. 11).';
     }
-
+    if (!fecha_nacimiento) {
+      newErrors.fecha_nacimiento = 'La fecha de nacimiento es requerida.';
+    }
     // Validación de Nombres y Apellidos
     if (nombre && !/^[\p{L}\s]+$/u.test(nombre)) {
       newErrors.nombre = 'El nombre solo debe contener letras y espacios.';
@@ -141,7 +144,8 @@ export default function InputsModales( { datosAeditar = null, vistaProfesor = fa
       </FormRow>
 
       <FormRow>
-        <TextField name="fecha_nacimiento" label="Fecha de Nacimiento *" type="date" fullWidth InputLabelProps={{ shrink: true }} defaultValue={datosAeditar?.fecha_nacimiento ? format(new Date(datosAeditar.fecha_nacimiento), 'yyyy-MM-dd') : ''} />
+        <TextField name="fecha_nacimiento" label="Fecha de Nacimiento" type="date" required fullWidth InputLabelProps={{ shrink: true }} defaultValue={datosAeditar?.fecha_nacimiento ? format(new Date(datosAeditar.fecha_nacimiento), 'yyyy-MM-dd') : ''} 
+        error={!!errors.fecha_nacimiento} helperText={errors.fecha_nacimiento} />
         <TextField name="genero" label="Género" select fullWidth defaultValue={datosAeditar?.genero || ''}>
           <MenuItem value=""><em>Ninguno</em></MenuItem>
           {generoOptions.map((option) => (<MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>))}

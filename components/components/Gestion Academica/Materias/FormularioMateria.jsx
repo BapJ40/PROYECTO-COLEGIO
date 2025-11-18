@@ -1,6 +1,6 @@
 import React from 'react';
 // Importa componentes de Material-UI para la maquetación y el formulario.
-import { Box, Button, Grid, TextField, Typography } from '@mui/material';
+import { Box, Button, TextField, Typography, MenuItem } from '@mui/material';
 // Importa las tres Server Actions que este formulario puede invocar.
 import { agregarMateria, actualizarMateria, borrarMateria } from '@/actions/academicoActions';
 // Importa el ícono para el botón de eliminar.
@@ -19,10 +19,15 @@ const FormRow = ({ children }) => (
  * @param {object} [props.datosAeditar=null] - Los datos de la materia a editar. Determina el modo del formulario.
  * @param {Function} props.onClose - La función para cerrar el modal que contiene este formulario.
  */
-export default function FormularioMateria({ datosAeditar = null, onClose }) {
+export default function FormularioMateria({ datosAeditar = null, onClose, aniosDisponibles }) {
   // --- GESTIÓN DE ESTADO Y REFERENCIAS ---
   const [isPending, startTransition] = React.useTransition();
   const [mensaje, setMensaje] = React.useState({ text: '', type: 'error' });
+  
+  const anioOptions = React.useMemo(() => 
+    (aniosDisponibles || []).map(a => ({ value: a.id_anio, label: a.nombre })), 
+    [aniosDisponibles]
+  );
   
   // `useRef` para obtener una referencia al elemento del formulario en el DOM.
   const formRef = React.useRef(null);
@@ -103,16 +108,47 @@ export default function FormularioMateria({ datosAeditar = null, onClose }) {
           fullWidth
           defaultValue={datosAeditar?.nombre_corto || ''} 
         />
+
+         {/* --- ¡NUEVO SELECTOR DE AÑO! --- */}
+        {/* Solo se muestra al AGREGAR, ya que no permitiremos cambiar el año al editar (es más complejo) */}
+        {!esEdicion && (
+          <TextField
+            name="anio_id"
+            label="Año al que Pertenece *"
+            select
+            required
+            fullWidth
+            defaultValue=""
+          >
+            {anioOptions.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
+
+        {/* Si estamos editando, mostramos el año como texto simple (no editable) */}
+        {esEdicion && (
+          <TextField
+            label="Año al que Pertenece"
+            fullWidth
+            value={datosAeditar?.anio || 'No asignado'} // Necesitaremos pasar este dato
+            disabled 
+          />
+        )}
+
+        
+      </FormRow>
+      
+      {/* Fila 3: Descripción */}
+      <FormRow>
         <TextField 
           name="area_conocimiento" 
           label="Área de Conocimiento (Opcional)" 
           fullWidth
           defaultValue={datosAeditar?.area_conocimiento || ''} 
         />
-      </FormRow>
-      
-      {/* Fila 3: Descripción */}
-      <FormRow>
         <TextField 
           name="descripcion" 
           label="Descripción (Opcional)" 

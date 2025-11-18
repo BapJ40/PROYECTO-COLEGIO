@@ -65,7 +65,7 @@ export default function TablaReportes({ data, diasHabiles, vistaProfesor = false
   // `useCallback` memoriza la función para que no se vuelva a crear en cada renderizado,
   // lo que es una optimización, especialmente si se pasa a componentes hijos memorizados.
   const handleAbrirModalDetalle = React.useCallback((asistenciaDia, nombreEstudiante, fecha) => {
-    setDetalleSeleccionado({ asistenciaDia, nombreEstudiante, fecha });
+    setDetalleSeleccionado({ asistenciaDia, nombrePersona: nombreEstudiante, fecha });
     setModalDetalleOpen(true);
   }, []);
 
@@ -180,6 +180,7 @@ export default function TablaReportes({ data, diasHabiles, vistaProfesor = false
         open={modalDetalleOpen}
         onClose={handleCerrarModalDetalle}
         detalle={detalleSeleccionado}
+        vistaProfesor={vistaProfesor}
       />
     </Box>
   );

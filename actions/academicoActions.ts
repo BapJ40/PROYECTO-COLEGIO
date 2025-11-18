@@ -132,32 +132,49 @@ export async function agregarMateria(formData: FormData) {
   try {
     const id_materia = formData.get('id_materia') as string;
     const nombre = formData.get('nombre') as string;
-    // Los campos opcionales usan '|| null' para asegurar que se guarde 'null' si están vacíos.
+    // ¡NUEVO CAMPO!
+    const anio_id = parseInt(formData.get('anio_id') as string, 10);
+    
+    // Campos opcionales
     const nombre_corto = formData.get('nombre_corto') as string || null;
     const area_conocimiento = formData.get('area_conocimiento') as string || null;
     const descripcion = formData.get('descripcion') as string || null;
 
-    if (!id_materia || !nombre) {
-      return { success: false, message: 'El Código y el Nombre son obligatorios.' };
+    // ¡NUEVA VALIDACIÓN!
+    if (!id_materia || !nombre || !anio_id) {
+      return { success: false, message: 'Código, Nombre y Año son obligatorios.' };
     }
 
-    await prisma.materias.create({
-      data: {
-        id_materia,
-        nombre,
-        nombre_corto,
-        area_conocimiento,
-        descripcion,
-      },
+    // Usamos una transacción para asegurar que ambas operaciones se completen
+    await prisma.$transaction(async (tx) => {
+      // 1. Creamos la materia
+      await tx.materias.create({
+        data: {
+          id_materia,
+          nombre,
+          nombre_corto,
+          area_conocimiento,
+          descripcion,
+        },
+      });
+
+      // 2. Creamos la relación en la tabla 'planes_de_estudio'
+      await tx.planes_de_estudio.create({
+        data: {
+          anio_id: anio_id,
+          materia_id: id_materia,
+        },
+      });
     });
 
     revalidatePath('/gestion-academica');
-    return { success: true, message: 'Materia agregada con éxito.' };
+    return { success: true, message: 'Materia y su asignación de año han sido creadas con éxito.' };
+    
   } catch (error) {
-    // Manejo de error para código de materia duplicado.
     if (error.code === 'P2002') {
       return { success: false, message: 'Error: El código de la materia ya existe.' };
     }
+    console.error("Error al agregar materia:", error);
     return { success: false, message: 'Error en el servidor.' };
   }
 }

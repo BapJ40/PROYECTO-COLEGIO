@@ -130,34 +130,63 @@ export default function RegistroMensual( { vistaProfesor = false, fuenteDeDatos,
 
   const handleMenuClose = () => {
     setMenuAnchor(null);
-    setCeldaActiva(null);
   };
 
   const handleStatusChange = (newStatus) => {
-    if (!celdaActiva) return;
+    if (celdaActiva === null) return;
     const { rowIndex, field } = celdaActiva;
-    setAsistenciasTabla(prev => {
-      const nuevasAsistencias = [...prev];
-      nuevasAsistencias[rowIndex][field] = { ...nuevasAsistencias[rowIndex][field], status: newStatus };
-      return nuevasAsistencias;
-    });
-    handleMenuClose();
+    
+    setAsistenciasTabla(prev => 
+      // 1. Creamos un nuevo array
+      prev.map((fila, index) => {
+        // Si no es la fila que buscamos, la devolvemos sin cambios
+        if (index !== rowIndex) return fila;
+        
+        // 2. Si es la fila correcta, creamos una nueva fila clonada
+        //    y un nuevo objeto clonado para el día, actualizando solo el status
+        return {
+          ...fila,
+          [field]: {
+            ...(fila[field] || {}), // Copia las propiedades existentes del día
+            status: newStatus,
+          },
+        };
+      })
+    );
+    // Limpiamos los estados de la acción
+    setMenuAnchor(null);
+    setCeldaActiva(null);
   };
 
   const handleOpenModalDetalle = () => {
     if (!celdaActiva) return;
     setModalDetalleOpen(true);
     handleMenuClose();
+    setMenuAnchor(null);
+  };
+
+  // Esta función se pasa al modal de detalles. Se ejecuta cuando ese modal se cierra.
+  const handleCloseDetalleModal = () => {
+    setModalDetalleOpen(false);
+    setCeldaActiva(null); // ¡Limpiamos 'celdaActiva' al CERRAR el modal de detalles!
   };
 
   const handleGuardarDetalles = (detalles) => {
-    if (!celdaActiva) return;
+    if (celdaActiva === null) return;
     const { rowIndex, field } = celdaActiva;
-    setAsistenciasTabla(prev => {
-      const nuevasAsistencias = [...prev];
-      nuevasAsistencias[rowIndex][field] = { ...nuevasAsistencias[rowIndex][field], asistencias_detalles: detalles };
-      return nuevasAsistencias;
-    });
+
+    setAsistenciasTabla(prev =>
+      prev.map((fila, index) => {
+        if (index !== rowIndex) return fila;
+        return {
+          ...fila,
+          [field]: {
+            ...(fila[field] || {}),
+            asistencias_detalles: detalles,
+          },
+        };
+      })
+    );
   };
 
   const handleGuardarCambios = () => {
@@ -197,11 +226,21 @@ export default function RegistroMensual( { vistaProfesor = false, fuenteDeDatos,
 
   const estudianteParaModal = React.useMemo(() => {
     if (!celdaActiva) return null;
-    const filaCompleta = asistenciasTabla[celdaActiva.rowIndex];
-    const datosDelDia = filaCompleta[celdaActiva.field];
-    return { ...filaCompleta, detalle_materias: datosDelDia.asistencias_detalles };
+    const { rowIndex, field } = celdaActiva;
+    const filaCompleta = asistenciasTabla[rowIndex];
+    
+    // Si la fila no existe, no devolvemos nada
+    if (!filaCompleta) return null;
+    
+    const datosDelDia = filaCompleta[field] || {};
+    
+    return {
+      nombre: filaCompleta.nombre,
+      listaMaterias: filaCompleta.listaMaterias,
+      // Usamos el nombre correcto 'detalle_materias' que espera el modal
+      detalle_materias: datosDelDia.asistencias_detalles, 
+    };
   }, [celdaActiva, asistenciasTabla]);
-
 
   // --- RENDERIZADO DEL COMPONENTE (JSX) ---
   return (
@@ -272,15 +311,25 @@ export default function RegistroMensual( { vistaProfesor = false, fuenteDeDatos,
         <MenuItem onClick={() => handleStatusChange('A')}><ListItemIcon><CancelIcon fontSize="small" color="error" /></ListItemIcon><ListItemText>Ausente</ListItemText></MenuItem>
         <MenuItem onClick={() => handleStatusChange('T')}><ListItemIcon><AccessTimeIcon fontSize="small" color="warning" /></ListItemIcon><ListItemText>Tarde</ListItemText></MenuItem>
         <MenuItem onClick={() => handleStatusChange('J')}><ListItemIcon><CoPresentIcon fontSize="small" color="info" /></ListItemIcon><ListItemText>Justificado</ListItemText></MenuItem>
-        <Divider />
-        <MenuItem onClick={handleOpenModalDetalle}><ListItemIcon><NotesIcon fontSize="small" /></ListItemIcon><ListItemText>Modificar / Ver Detalles</ListItemText></MenuItem>
+        {/*
+          Solo mostramos el divisor y la opción de detalles
+          si NO estamos en la vista de profesor.
+        */}
+        {!vistaProfesor && <Divider />}
+  
+        {!vistaProfesor && (
+          <MenuItem onClick={handleOpenModalDetalle}>
+            <ListItemIcon><NotesIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>Modificar / Ver Detalles</ListItemText>
+          </MenuItem>
+        )}
       </Menu>
 
       {/* El modal para los detalles, se renderiza solo cuando es necesario */}
       {estudianteParaModal && (
         <ModalDetalleAsistencia
           open={modalDetalleOpen}
-          onClose={() => { setModalDetalleOpen(false); setCeldaActiva(null); }}
+          onClose={handleCloseDetalleModal}
           fuenteDeDatos={estudianteParaModal}
           onGuardarDetalles={handleGuardarDetalles}
           vistaProfesor={vistaProfesor}

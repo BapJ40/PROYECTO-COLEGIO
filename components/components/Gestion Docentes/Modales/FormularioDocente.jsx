@@ -43,6 +43,7 @@ export default function FormularioDocente({ datosAeditar = null, onClose }) {
     const nombre = formData.get('nombre');
     const apellidos = formData.get('apellidos');
     const email = formData.get('email');
+    const fecha_nacimiento = formData.get('fecha_nacimiento');
 
     if (cedula && (!/^\d+$/.test(cedula) || cedula.length > 8)) {
       newErrors.cedula = 'La cédula solo debe contener números (máx. 8).';
@@ -59,6 +60,9 @@ export default function FormularioDocente({ datosAeditar = null, onClose }) {
     // Validación simple de email
     if (email && !/\S+@\S+\.\S+/.test(email)) {
         newErrors.email = 'El formato del correo electrónico es inválido.';
+    }
+    if (!fecha_nacimiento) {
+      newErrors.fecha_nacimiento = 'La fecha de nacimiento es requerida.';
     }
 
     setErrors(newErrors);
@@ -130,7 +134,8 @@ export default function FormularioDocente({ datosAeditar = null, onClose }) {
       
       <FormRow>
         {/* Para los inputs de fecha, es necesario formatear el valor de `defaultValue` a 'yyyy-MM-dd'. */}
-        <TextField name="fecha_nacimiento" label="Fecha de Nacimiento *" type="date" fullWidth InputLabelProps={{ shrink: true }} defaultValue={datosAeditar?.fecha_nacimiento ? format(new Date(datosAeditar.fecha_nacimiento), 'yyyy-MM-dd') : ''} />
+        <TextField name="fecha_nacimiento" label="Fecha de Nacimiento *" type="date" required fullWidth InputLabelProps={{ shrink: true }} defaultValue={datosAeditar?.fecha_nacimiento ? format(new Date(datosAeditar.fecha_nacimiento), 'yyyy-MM-dd') : ''} 
+          error={!!errors.fecha_nacimiento} helperText={errors.fecha_nacimiento}/>
         <TextField name="genero" label="Género" select fullWidth defaultValue={datosAeditar?.genero || ''}>
           <MenuItem value="Masculino">Masculino</MenuItem>
           <MenuItem value="Femenino">Femenino</MenuItem>
